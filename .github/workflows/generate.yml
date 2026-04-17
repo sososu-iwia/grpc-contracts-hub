@@ -1,0 +1,53 @@
+name: Generate Proto Artifacts
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout contracts repo
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Set up protoc
+        uses: arduino/setup-protoc@v3
+
+      - name: Install plugins
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+      - name: Clone artifacts repo
+        run: |
+          git clone https://x-access-token:${{ secrets.GEN_REPO_PAT }}@github.com/sososu-iwia/grpc-contracts-artifacts.git artifacts
+
+      - name: Generate files
+        run: |
+          protoc --proto_path=. \
+            --go_out=artifacts \
+            --go-grpc_out=artifacts \
+            payment/payment.proto order/order.proto
+
+      - name: Init go.mod if missing
+        run: |
+          if [ ! -f artifacts/go.mod ]; then
+            cd artifacts
+            go mod init github.com/sososu-iwia/grpc-contracts-artifacts
+          fi
+
+      - name: Push
+        run: |
+          cd artifacts
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "Auto generate proto" || echo "No changes"
+          git push

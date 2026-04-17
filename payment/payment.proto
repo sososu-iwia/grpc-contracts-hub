@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package payment;
+
+option go_package = "github.com/sososu-iwia/grpc-contracts-artifacts/payment;payment";
+
+import "google/protobuf/timestamp.proto";
+
+service PaymentService {
+  rpc ProcessPayment(PaymentRequest) returns (PaymentResponse);
+}
+
+message PaymentRequest {
+  uint64 order_id = 1;
+  double amount = 2;
+  string currency = 3;
+  string method = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message PaymentResponse {
+  bool success = 1;
+  string transaction_id = 2;
+  string status = 3;
+  string message = 4;
+  google.protobuf.Timestamp processed_at = 5;
+}
